@@ -1,45 +1,43 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { Navbar } from './components/Navbar';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Sidebar } from './components/Sidebar';
 import { Footer } from './components/Footer';
 import { ToastContainer } from './components/Toast';
 import { useToast } from './hooks/useToast';
 
-import { Dashboard } from './pages/Dashboard';
-import { Analyze } from './pages/Analyze';
+import { Home } from './pages/Home';
+import { AnalyzeImage } from './pages/AnalyzeImage';
+import { AnalyzeVideo } from './pages/AnalyzeVideo';
+import { AnalyzeAudio } from './pages/AnalyzeAudio';
 import { Results } from './pages/Results';
 import { History } from './pages/History';
 import { ReportView } from './pages/ReportView';
-import { About } from './pages/About';
-import { ForensicWorkspace } from './pages/ForensicWorkspace';
-import { ModelCenter } from './pages/ModelCenter';
 
 export const App: React.FC = () => {
   const { toasts, addToast, removeToast } = useToast();
 
   return (
     <Router>
-      <div className="min-h-screen bg-[#05060B] text-[#e3e1e9] flex flex-col antialiased">
-        <Navbar />
+      <div className="min-h-screen bg-gradient-to-b from-indigo-50/50 via-slate-50 to-slate-100 text-slate-900 flex flex-col md:flex-row">
         <Sidebar />
 
-        {/* Main Content Viewport offset for Navbar (top 16) and Sidebar (left 64 on desktop) */}
-        <main className="flex-1 md:ml-64 pt-20 flex flex-col">
-          <div className="flex-1">
+        <div className="flex-1 flex flex-col min-w-0">
+          <main className="flex-1 w-full max-w-4xl mx-auto px-6 py-8">
             <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/workspace" element={<ForensicWorkspace />} />
-              <Route path="/models" element={<ModelCenter />} />
-              <Route path="/analyze" element={<Analyze addToast={addToast} />} />
+              <Route path="/" element={<Home />} />
+              <Route path="/analyze-image" element={<AnalyzeImage addToast={addToast} />} />
+              <Route path="/analyze-video" element={<AnalyzeVideo addToast={addToast} />} />
+              <Route path="/analyze-audio" element={<AnalyzeAudio addToast={addToast} />} />
+              <Route path="/analyze" element={<Navigate to="/analyze-image" replace />} />
               <Route path="/results/:id" element={<Results addToast={addToast} />} />
               <Route path="/history" element={<History />} />
               <Route path="/reports/:id" element={<ReportView />} />
-              <Route path="/about" element={<About />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </div>
+          </main>
+
           <Footer />
-        </main>
+        </div>
 
         <ToastContainer toasts={toasts} onClose={removeToast} />
       </div>

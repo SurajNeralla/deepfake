@@ -1,12 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { Download, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { api } from '../services/api';
 import { AnalysisResult } from '../types';
-import { ForensicGauge } from '../components/ForensicGauge';
-import { ElaHeatmap } from '../components/ElaHeatmap';
-import { VideoTimeline } from '../components/VideoTimeline';
-import { AudioSpectrogram } from '../components/AudioSpectrogram';
-import { ExplainableAiCard } from '../components/ExplainableAiCard';
 
 interface ResultsProps {
   addToast: (type: 'info' | 'success' | 'warning' | 'error', text: string) => void;
@@ -20,231 +16,207 @@ export const Results: React.FC<ResultsProps> = ({ addToast }) => {
 
   useEffect(() => {
     if (!id) return;
+    setLoading(true);
     api.getAnalysis(id)
       .then((data) => {
         setResult(data);
         setLoading(false);
       })
-      .catch((err) => {
-        setError('Failed to fetch forensic analysis results.');
+      .catch(() => {
+        setError('Failed to load analysis results.');
         setLoading(false);
       });
   }, [id]);
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto py-24 px-6 text-center flex flex-col items-center gap-4">
-        <span className="material-symbols-outlined text-5xl text-[#00d1ff] animate-spin">sync</span>
-        <h2 className="font-display text-2xl font-bold text-white">Loading Forensic Analysis...</h2>
-        <p className="font-mono text-xs text-[#bbc9cf]">Retrieving spatial, temporal and acoustic metrics for ID: {id}</p>
+      <div className="py-20 text-center flex flex-col items-center gap-3 text-slate-600">
+        <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
+        <p className="text-sm">Loading analysis results...</p>
       </div>
     );
   }
 
   if (error || !result) {
     return (
-      <div className="max-w-4xl mx-auto py-24 px-6 text-center flex flex-col items-center gap-4">
-        <span className="material-symbols-outlined text-5xl text-[#ffb4ab]">error</span>
-        <h2 className="font-display text-2xl font-bold text-white">Analysis Record Not Found</h2>
-        <p className="font-body text-sm text-[#bbc9cf]">{error || 'No result found for the specified analysis ID.'}</p>
-        <Link to="/analyze" className="btn-primary px-6 py-3 rounded font-mono text-xs font-bold uppercase mt-4">
-          Scan New Asset
+      <div className="py-20 text-center flex flex-col items-center gap-3">
+        <AlertCircle className="w-8 h-8 text-rose-500" />
+        <h2 className="text-lg font-semibold text-slate-900">Result Not Found</h2>
+        <p className="text-sm text-slate-600">{error || 'No analysis found for this ID.'}</p>
+        <Link
+          to="/"
+          className="mt-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700"
+        >
+          Analyze Another File
         </Link>
       </div>
     );
   }
 
-  const isLocalHost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-  const mediaUrl = (result as any).preview_data_url || (isLocalHost ? `http://localhost:8000/uploads/${result.filename}` : `/uploads/${result.filename}`);
-  const isSuspiciousOrFake = result.classification === 'SUSPICIOUS' || result.classification === 'LIKELY FAKE';
-  
-  const classificationColor = isSuspiciousOrFake ? 'text-[#ffb4ab]' : 'text-[#00fc92]';
-  const classificationBorder = isSuspiciousOrFake ? 'border-[#ffb4ab]/40 bg-[#ffb4ab]/10' : 'border-[#00fc92]/40 bg-[#00fc92]/10';
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const mediaUrl =
+    (result as any).preview_data_url ||
+    (isLocalHost ? `http://localhost:8000/uploads/${result.filename}` : `/uploads/${result.filename}`);
 
-  const handleExportPDF = () => {
-    window.open(api.getReportExportUrl(result.analysis_id, 'pdf'), '_blank');
-    addToast('info', 'Generating PDF report download...');
-  };
+  const isReal = result.classification === 'REAL' || result.classification === 'LIKELY REAL';
+  const isSuspicious = result.classification === 'SUSPICIOUS';
 
-  const handleExportJSON = () => {
-    window.open(api.getReportExportUrl(result.analysis_id, 'json'), '_blank');
-    addToast('info', 'Downloading JSON data report...');
+  const verdictCardStyle = isReal
+    ? 'bg-emerald-50/70 border-emerald-200'
+    : isSuspicious
+      ? 'bg-amber-50/70 border-amber-200'
+      : 'bg-rose-50/70 border-rose-200';
+
+  const badgeStyle = isReal
+    ? 'bg-emerald-600 text-white'
+    : isSuspicious
+      ? 'bg-amber-500 text-white'
+      : 'bg-rose-600 text-white';
+
+  const barColor = isReal ? 'bg-emerald-500' : isSuspicious ? 'bg-amber-500' : 'bg-rose-500';
+  const confidencePct = Math.round(result.confidence * 100);
+
+  const severityStyle = (severity: string) => {
+    if (severity === 'high' || severity === 'critical') return 'bg-rose-100 text-rose-700';
+    if (severity === 'medium') return 'bg-amber-100 text-amber-800';
+    return 'bg-emerald-100 text-emerald-700';
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col gap-8">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/10 pb-6">
+    <div className="flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="font-display text-3xl font-bold text-white">Forensic Audit Results</h1>
-            <span className={`px-3 py-1 rounded border font-mono text-xs font-bold uppercase ${classificationBorder} ${classificationColor}`}>
-              {result.classification}
-            </span>
-          </div>
-          <p className="font-mono text-xs text-[#bbc9cf] mt-1">
-            Asset: <span className="text-white font-bold">{result.original_filename}</span> • ID: {result.analysis_id}
-          </p>
+          <Link to={`/analyze-${result.media_type}`} className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-800 font-medium mb-2">
+            <ArrowLeft className="w-4 h-4" />
+            Analyze Another {result.media_type.charAt(0).toUpperCase() + result.media_type.slice(1)}
+          </Link>
+          <h1 className="text-2xl font-bold text-slate-900">Analysis Result</h1>
+          <p className="text-sm text-slate-600 mt-0.5">{result.original_filename}</p>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-3 font-mono text-xs">
+        <div className="flex items-center gap-2">
           <button
-            onClick={handleExportPDF}
-            className="btn-primary px-4 py-2.5 rounded font-bold uppercase flex items-center gap-1.5"
+            type="button"
+            onClick={() => {
+              window.open(api.getReportExportUrl(result.analysis_id, 'pdf'), '_blank');
+              addToast('info', 'Downloading PDF report...');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium bg-indigo-600 text-white rounded-md hover:bg-indigo-700 shadow-sm"
           >
-            <span className="material-symbols-outlined text-base">picture_as_pdf</span>
-            PDF Certificate
+            <Download className="w-4 h-4" />
+            PDF
           </button>
-
           <button
-            onClick={handleExportJSON}
-            className="btn-secondary px-4 py-2.5 rounded font-bold uppercase flex items-center gap-1.5"
+            type="button"
+            onClick={() => {
+              window.open(api.getReportExportUrl(result.analysis_id, 'json'), '_blank');
+              addToast('info', 'Downloading JSON report...');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium bg-white border border-slate-300 rounded-md text-slate-700 hover:bg-slate-50"
           >
-            <span className="material-symbols-outlined text-base">code</span>
-            JSON Export
+            <Download className="w-4 h-4" />
+            JSON
           </button>
-
-          <Link
-            to="/analyze"
-            className="px-4 py-2.5 bg-[#1e1f25] border border-white/10 text-white hover:bg-white/10 rounded font-bold uppercase flex items-center gap-1.5"
-          >
-            <span className="material-symbols-outlined text-base">add</span>
-            Scan Another
-          </Link>
         </div>
       </div>
 
-      {/* Demonstration Mode Warning Notice if fallback */}
       {result.is_demo_fallback && (
-        <div className="bg-[#1e1f25] border-l-4 border-amber-400 p-4 rounded flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-amber-400 text-2xl">info</span>
-            <div>
-              <h4 className="font-mono text-xs font-bold text-white uppercase">Demonstration Heuristic Mode Active</h4>
-              <p className="font-body text-xs text-[#bbc9cf]">
-                Model weights file omitted locally. Output was evaluated using OpenCV spectral and spatial heuristics rather than pretrained PyTorch neural network.
-              </p>
-            </div>
-          </div>
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
+          Demo heuristic mode active: evaluated using lightweight heuristics because local model weights were not loaded.
         </div>
       )}
 
-      {/* Top Overview Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        {/* Main Confidence Gauge Card */}
-        <div className="glass-card rounded-xl p-6 border border-white/10 flex flex-col items-center justify-center">
-          <ForensicGauge
-            score={result.confidence}
-            label="Aggregate Manipulation Risk"
-            classification={result.classification}
-            size="lg"
-          />
+      {/* Verdict Summary */}
+      <div className={`border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${verdictCardStyle}`}>
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Verdict</span>
+          <div className="flex items-center gap-3">
+            <span className={`px-3 py-1 rounded-md text-sm font-semibold ${badgeStyle}`}>
+              {result.classification}
+            </span>
+            <span className="text-sm text-slate-700">
+              Confidence: <strong className="text-slate-900">{confidencePct}%</strong>
+            </span>
+          </div>
+          <div className="w-48 h-1.5 bg-white/80 rounded-full overflow-hidden mt-1">
+            <div className={`h-full ${barColor}`} style={{ width: `${confidencePct}%` }} />
+          </div>
         </div>
 
-        {/* Forensic Metrics Breakdown */}
-        <div className="md:col-span-3 glass-card rounded-xl p-6 border border-white/10 flex flex-col justify-between">
-          <h3 className="font-mono text-xs font-bold text-white uppercase mb-4">Forensic Metric Indicators</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="text-xs text-slate-600 sm:text-right space-y-1">
+          <div>Type: <span className="uppercase text-slate-900 font-semibold">{result.media_type}</span></div>
+          <div>Model: <span className="text-slate-900 font-medium">{result.model_name}</span></div>
+        </div>
+      </div>
+
+      {/* Media Preview + Findings */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+          <h2 className="text-sm font-semibold text-slate-900">Media Preview</h2>
+          <div className="bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center min-h-[220px] overflow-hidden">
+            {result.media_type === 'image' && (
+              <img src={mediaUrl} alt={result.original_filename} className="max-h-72 object-contain" />
+            )}
+            {result.media_type === 'video' && (
+              <video src={mediaUrl} controls className="max-h-72 w-full" />
+            )}
+            {result.media_type === 'audio' && (
+              <audio src={mediaUrl} controls className="w-full p-4" />
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+          <h2 className="text-sm font-semibold text-slate-900">Findings</h2>
+          {result.explanations.length === 0 ? (
+            <p className="text-sm text-slate-500">No anomalies detected.</p>
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {result.explanations.map((exp, idx) => (
+                <li key={idx} className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className={`text-[11px] font-semibold uppercase px-2 py-0.5 rounded ${severityStyle(exp.severity)}`}>
+                      {exp.severity} severity
+                    </span>
+                    {exp.timestamp !== null && exp.timestamp !== undefined && (
+                      <span className="text-xs text-slate-500 font-medium">@ {exp.timestamp}s</span>
+                    )}
+                  </div>
+                  <p className="text-slate-800">{exp.reason}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {/* Metrics */}
+      {Object.keys(result.metrics).length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-900 mb-4">Metrics</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {Object.entries(result.metrics).map(([key, val]) => {
               if (val === undefined) return null;
-              const displayVal = Math.round(val * 100);
-              const labelClean = key.replace(/_/g, ' ').toUpperCase();
-              const isLow = val < 0.50;
-
+              const pct = Math.round(val * 100);
+              const label = key.replace(/_/g, ' ');
               return (
-                <div key={key} className="bg-[#1a1b21] p-4 rounded border border-white/5 flex flex-col gap-1">
-                  <span className="font-mono text-[10px] text-[#bbc9cf] uppercase truncate">{labelClean}</span>
-                  <span className={`font-display text-xl font-bold ${isLow ? 'text-[#ffb4ab]' : 'text-[#00fc92]'}`}>
-                    {displayVal}%
-                  </span>
-                  <div className="w-full h-1 bg-[#121318] rounded-full overflow-hidden mt-1">
-                    <div
-                      className={`h-full ${isLow ? 'bg-[#ffb4ab]' : 'bg-[#00fc92]'}`}
-                      style={{ width: `${displayVal}%` }}
-                    />
+                <div key={key} className="flex flex-col gap-1.5">
+                  <div className="flex justify-between text-xs">
+                    <span className="capitalize text-slate-600">{label}</span>
+                    <span className="font-semibold text-slate-900">{pct}%</span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
             })}
           </div>
         </div>
-      </div>
-
-      {/* Explainable AI (XAI) "Why did DeepGuard flag this?" Section */}
-      <ExplainableAiCard
-        classification={result.classification}
-        confidence={result.confidence}
-        mediaType={result.media_type}
-      />
-
-      {/* Media Inspection Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Column: Specialized Media Inspector */}
-        <div className="lg:col-span-2 glass-card rounded-xl p-6 border border-white/10">
-          <h3 className="font-display text-lg font-bold text-white mb-4">Forensic Asset Inspection</h3>
-
-          {result.media_type === 'image' && (
-            <ElaHeatmap
-              imageUrl={mediaUrl}
-              explanations={result.explanations}
-              elaScore={result.metrics.ela_score}
-            />
-          )}
-
-          {result.media_type === 'video' && (
-            <VideoTimeline
-              videoUrl={mediaUrl}
-              suspiciousTimestamps={[]}
-              duration={10}
-            />
-          )}
-
-          {result.media_type === 'audio' && (
-            <AudioSpectrogram
-              audioUrl={mediaUrl}
-              zcr={result.metrics.zcr}
-              anomalyScore={result.metrics.spectral_anomaly_score}
-            />
-          )}
-        </div>
-
-        {/* Right Column: Explanations & Evidence Log */}
-        <div className="glass-card rounded-xl p-6 border border-white/10 flex flex-col gap-4">
-          <h3 className="font-mono text-xs font-bold text-white uppercase border-b border-white/10 pb-2">
-            Evidence & Explanation Log
-          </h3>
-
-          <div className="flex flex-col gap-3 overflow-y-auto max-h-[460px] pr-1">
-            {result.explanations.length === 0 ? (
-              <p className="font-mono text-xs text-[#bbc9cf]/60">No suspicious anomalies detected in media scan.</p>
-            ) : (
-              result.explanations.map((exp, idx) => {
-                let badgeClass = 'bg-[#00d1ff]/10 text-[#00d1ff] border-[#00d1ff]/30';
-                if (exp.severity === 'high' || exp.severity === 'critical') {
-                  badgeClass = 'bg-[#ffb4ab]/10 text-[#ffb4ab] border-[#ffb4ab]/30';
-                } else if (exp.severity === 'medium') {
-                  badgeClass = 'bg-amber-400/10 text-amber-400 border-amber-400/30';
-                }
-
-                return (
-                  <div key={idx} className="bg-[#1a1b21] p-3.5 rounded border border-white/5 flex flex-col gap-2">
-                    <div className="flex items-center justify-between font-mono text-[10px]">
-                      <span className={`px-2 py-0.5 rounded border font-bold uppercase ${badgeClass}`}>
-                        {exp.severity} severity
-                      </span>
-                      {exp.timestamp !== null && exp.timestamp !== undefined && (
-                        <span className="text-[#00d1ff] font-bold">@ {exp.timestamp}s</span>
-                      )}
-                    </div>
-                    <p className="font-body text-xs text-[#e3e1e9]">{exp.reason}</p>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 };
