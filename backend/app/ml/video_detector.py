@@ -74,12 +74,12 @@ class VideoDetector(BaseDetector):
             # Blend mean and peak frame fake score so localized deepfake frames aren't washed out
             mean_nn = float(np.mean(nn_scores))
             max_nn = float(np.max(nn_scores))
-            raw_confidence = (mean_nn * 0.65) + (max_nn * 0.35)
+            raw_confidence = min(0.97, (mean_nn * 0.65) + (max_nn * 0.35))
             artifact_score = raw_confidence
             is_demo = False
         else:
             artifact_score = heuristic_artifact
-            raw_confidence = (artifact_score * 0.5) + ((1.0 - temporal_consistency) * 0.5)
+            raw_confidence = min(0.97, (artifact_score * 0.5) + ((1.0 - temporal_consistency) * 0.5))
             is_demo = self.is_demo_fallback
 
         visual_consistency = max(0.05, min(1.0, 1.0 - artifact_score))
