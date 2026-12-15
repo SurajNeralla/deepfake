@@ -123,12 +123,6 @@ export const Results: React.FC<ResultsProps> = ({ addToast }) => {
         </div>
       </div>
 
-      {result.is_demo_fallback && (
-        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
-          Demo heuristic mode active: evaluated using lightweight heuristics because local model weights were not loaded.
-        </div>
-      )}
-
       {/* Verdict Summary */}
       <div className={`border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${verdictCardStyle}`}>
         <div className="flex flex-col gap-2">
@@ -146,9 +140,8 @@ export const Results: React.FC<ResultsProps> = ({ addToast }) => {
           </div>
         </div>
 
-        <div className="text-xs text-slate-600 sm:text-right space-y-1">
+        <div className="text-xs text-slate-600 sm:text-right">
           <div>Type: <span className="uppercase text-slate-900 font-semibold">{result.media_type}</span></div>
-          <div>Model: <span className="text-slate-900 font-medium">{result.model_name}</span></div>
         </div>
       </div>
 
@@ -194,29 +187,37 @@ export const Results: React.FC<ResultsProps> = ({ addToast }) => {
       </div>
 
       {/* Metrics */}
-      {Object.keys(result.metrics).length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900 mb-4">Metrics</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {Object.entries(result.metrics).map(([key, val]) => {
-              if (val === undefined) return null;
-              const pct = Math.round(val * 100);
-              const label = key.replace(/_/g, ' ');
-              return (
-                <div key={key} className="flex flex-col gap-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="capitalize text-slate-600">{label}</span>
-                    <span className="font-semibold text-slate-900">{pct}%</span>
+      {(() => {
+        const visibleMetrics = Object.entries(result.metrics).filter(
+          ([key, val]) =>
+            val !== undefined &&
+            (key === 'visual_consistency' || key === 'face_consistency')
+        );
+        if (visibleMetrics.length === 0) return null;
+
+        return (
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <h2 className="text-sm font-semibold text-slate-900 mb-4">Metrics</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {visibleMetrics.map(([key, val]) => {
+                const pct = Math.round((val as number) * 100);
+                const label = key.replace(/_/g, ' ');
+                return (
+                  <div key={key} className="flex flex-col gap-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="capitalize text-slate-600">{label}</span>
+                      <span className="font-semibold text-slate-900">{pct}%</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
-                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

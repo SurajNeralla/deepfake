@@ -30,15 +30,15 @@ def perform_ela(image_path: str, quality: int = 90, scale: int = 15) -> Tuple[fl
         mean_diff = float(np.mean(ela_np))
         std_diff = float(np.std(ela_np))
 
-        # Calibrated anomaly scoring: Uniform compression across frame = Real (0.1 - 0.25)
-        # High localized std variance relative to mean = Editing/Synthesis (0.6 - 0.9)
+        # Calibrated anomaly scoring: Uniform compression across frame = Real (0.08 - 0.25)
+        # High localized std variance relative to mean = Editing/Synthesis (0.55 - 0.95)
         variance_ratio = std_diff / (mean_diff + 1e-5)
-        if variance_ratio < 1.2:
+        if variance_ratio < 1.8:
             # Uniform natural compression
-            ela_score = min(0.25, max(0.05, mean_diff / 255.0))
+            ela_score = min(0.28, max(0.05, (mean_diff / 255.0) * 0.6 + max(0.0, variance_ratio - 1.0) * 0.1))
         else:
             # Localized anomaly detected
-            ela_score = min(0.95, max(0.30, (variance_ratio - 1.2) * 0.4 + (mean_diff / 200.0)))
+            ela_score = min(0.95, max(0.35, (variance_ratio - 1.8) * 0.35 + (mean_diff / 220.0)))
 
         return float(ela_score), ela_np
     except Exception:
@@ -77,11 +77,11 @@ def analyze_fft_spectrum(image_path: str) -> float:
         outer_energy = float(np.mean(magnitude_spectrum[outer_mask]))
 
         ratio = outer_energy / (center_energy + 1e-8)
-        # Calibrated FFT grid score
-        if ratio < 0.65:
-            fft_score = float(max(0.05, ratio * 0.2))
+        # Calibrated FFT grid score (natural photos typically have ratio ~0.65 - 0.80)
+        if ratio < 0.82:
+            fft_score = float(max(0.05, min(0.28, (ratio - 0.40) * 0.55)))
         else:
-            fft_score = float(min(0.95, max(0.30, (ratio - 0.65) * 2.5)))
+            fft_score = float(min(0.95, max(0.40, (ratio - 0.82) * 3.5 + 0.40)))
 
         return fft_score
     except Exception:

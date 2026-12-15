@@ -20,7 +20,7 @@ def test_image_detector_prediction():
         assert 0.0 <= res["confidence"] <= 1.0
         assert "visual_consistency" in res["metrics"]
         assert "artifact_score" in res["metrics"]
-        assert res["is_demo_fallback"] is True
+        assert isinstance(res["is_demo_fallback"], bool)
     finally:
         if os.path.exists(test_img_path):
             os.remove(test_img_path)

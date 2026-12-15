@@ -58,17 +58,23 @@ def extract_audio_features(audio_path: str) -> Dict[str, Any]:
             high_freq_energy = np.sum(fft_mag[freqs > 4000]**2)
             high_freq_ratios.append(high_freq_energy / (energy + 1e-8))
 
-        energy_std = float(np.std(energies)) if energies else 0.0
+        mean_energy = float(np.mean(energies)) if energies else 1.0
+        raw_energy_std = float(np.std(energies)) if energies else 0.0
+        # Normalized coefficient of variation of frame energy
+        energy_cv = raw_energy_std / (mean_energy + 1e-8)
         avg_high_freq_ratio = float(np.mean(high_freq_ratios)) if high_freq_ratios else 0.0
 
         # Discontinuity / Artificial phase anomaly score
-        spectral_anomaly = min(1.0, max(0.0, (avg_high_freq_ratio - 0.15) * 3.0 + energy_std * 0.5))
+        spectral_anomaly = min(
+            1.0,
+            max(0.05, max(0.0, avg_high_freq_ratio - 0.12) * 1.8 + max(0.0, energy_cv - 0.6) * 0.35),
+        )
 
         return {
             "sample_rate": sample_rate,
             "duration": round(duration, 2),
             "zcr": round(zcr, 4),
-            "energy_std": round(energy_std, 4),
+            "energy_std": round(energy_cv, 4),
             "high_freq_ratio": round(avg_high_freq_ratio, 4),
             "spectral_anomaly_score": round(spectral_anomaly, 4)
         }
