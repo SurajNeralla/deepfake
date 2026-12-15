@@ -53,14 +53,14 @@ class AudioDetector(BaseDetector):
         spectral_anomaly = feats.get("spectral_anomaly_score", 0.50)
 
         if used_nn:
-            raw_confidence = min(0.97, float(nn_fake_prob))
+            raw_confidence = max(0.03, min(0.97, float(nn_fake_prob)))
             audio_consistency = max(0.05, min(1.0, 1.0 - raw_confidence))
             artifact_score = raw_confidence
             is_demo = False
         else:
             audio_consistency = max(0.1, min(1.0, 1.0 - spectral_anomaly))
             artifact_score = spectral_anomaly
-            raw_confidence = min(0.97, (spectral_anomaly * 0.7) + ((1.0 - audio_consistency) * 0.3))
+            raw_confidence = max(0.03, min(0.97, (spectral_anomaly * 0.7) + ((1.0 - audio_consistency) * 0.3)))
             is_demo = self.is_demo_fallback
 
         metadata_score = 0.85 if feats.get("duration", 0.0) > 0 else 0.40

@@ -61,7 +61,7 @@ class ImageDetector(BaseDetector):
         face_consistency = (0.92 if (not used_nn or nn_fake_prob < 0.5) else max(0.15, 1.0 - nn_fake_prob)) if len(faces) > 0 else 0.75
 
         if used_nn:
-            raw_confidence = min(0.97, float(nn_fake_prob))
+            raw_confidence = max(0.03, min(0.97, float(nn_fake_prob)))
             is_demo = False
         else:
             is_demo = self.is_demo_fallback

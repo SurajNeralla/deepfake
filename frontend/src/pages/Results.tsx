@@ -76,7 +76,9 @@ export const Results: React.FC<ResultsProps> = ({ addToast }) => {
       : 'bg-rose-600 text-white';
 
   const barColor = isReal ? 'bg-emerald-500' : isSuspicious ? 'bg-amber-500' : 'bg-rose-500';
-  const confidencePct = Math.round(result.confidence * 100);
+  const rawRiskPct = Math.round(result.confidence * 100);
+  // Display confidence in the shown verdict (for REAL verdicts, invert fake-risk score)
+  const confidencePct = Math.min(97, Math.max(3, isReal ? 100 - rawRiskPct : rawRiskPct));
 
   const severityStyle = (severity: string) => {
     if (severity === 'high' || severity === 'critical') return 'bg-rose-100 text-rose-700';
