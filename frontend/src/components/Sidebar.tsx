@@ -34,7 +34,7 @@ export const Sidebar: React.FC = () => {
           <span className="w-7 h-7 rounded-md bg-indigo-600 text-white flex items-center justify-center shadow-sm">
             <Shield className="w-4 h-4" />
           </span>
-          <span>DeepGuard</span>
+          <span>Deepfake Detector</span>
         </Link>
         <button
           type="button"
@@ -68,7 +68,7 @@ export const Sidebar: React.FC = () => {
           <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm">
             <Shield className="w-4 h-4" />
           </span>
-          <span className="text-base">DeepGuard</span>
+          <span className="text-base">Deepfake Detector</span>
         </Link>
 
         <nav className="flex flex-col gap-1">

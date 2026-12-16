@@ -58,7 +58,7 @@ export const ReportView: React.FC = () => {
 
       <div className="bg-white border border-gray-200 rounded-lg p-6 flex flex-col gap-5">
         <div className="border-b border-gray-200 pb-4">
-          <h1 className="text-xl font-semibold text-gray-900">DeepGuard Analysis Report</h1>
+          <h1 className="text-xl font-semibold text-gray-900">Deepfake Detector Analysis Report</h1>
           <p className="text-xs text-gray-500 mt-1">ID: {report.analysis_id}</p>
         </div>
 

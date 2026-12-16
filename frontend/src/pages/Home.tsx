@@ -43,7 +43,7 @@ export const Home: React.FC = () => {
         <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
           <ShieldCheck className="w-6 h-6" />
         </div>
-        <h1 className="text-3xl font-bold text-slate-900">Welcome to DeepGuard AI</h1>
+        <h1 className="text-3xl font-bold text-slate-900">Welcome to Deepfake Detector</h1>
         <p className="text-sm text-slate-600 max-w-md">
           Simple, fast deepfake detection. Choose a media type below to upload a file and check its authenticity.
         </p>
